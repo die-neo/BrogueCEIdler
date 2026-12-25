@@ -899,9 +899,8 @@ static void flashCreatureAlert(creature *monst, char msg[200], const color *fore
     if (x > COLS - strLenWithoutEscapes(msg)) {
         x = COLS - strLenWithoutEscapes(msg);
     }
-    flashMessage(msg, x, y, (rogue.playbackMode ? 100 : 1000), foreColor, backColor);
+    flashMessage(msg, x, y, (rogue.playbackMode || rogue.autoPlayingLevel ? 100 : 1000), foreColor, backColor);
     rogue.disturbed = true;
-    rogue.autoPlayingLevel = false;
 }
 
 static void handleHealthAlerts(void) {

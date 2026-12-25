@@ -80,6 +80,35 @@ Brogue supports some command-line options; run `brogue --help` for more info.
 (On Windows, if you want to see output in the command prompt, use
 `brogue-cmd.bat`.)
 
+### Idle mode
+
+The game can play itself. Choose *Play > Idle Mode* from the main menu, press
+`A` during a game, or run `brogue --idle [style] [--idle-speed 1-7]`.
+
+| Style           | How it plays                                                |
+|-----------------|-------------------------------------------------------------|
+| Balanced        | Rests when hurt and uses whatever suits the fight           |
+| Aggressive      | Charges everything in sight, rarely rests, never retreats   |
+| Passive         | Avoids fights, retreats early and always rests to full      |
+| Ranged          | Throws darts and javelins and keeps its distance            |
+| Mage            | Staffs and wands first, then waits for them to recharge     |
+| Assassin        | Hunts sleeping monsters and avoids groups that are awake    |
+| Treasure Hunter | Clears and searches every level before moving on            |
+| Speedrunner     | Heads for the stairs and fights only when blocked           |
+| Gambler         | Tries every unknown potion, scroll and wand on the spot     |
+
+While it plays:
+
+- `+` / `-` change the speed, from 0.25x to 8x and then Max
+- `s` switches to the next style
+- `space` pauses and resumes
+- `Esc`, a click or any other key stops it and hands you the controls
+
+By default a new game starts a few seconds after each one ends; the idle mode
+panel can turn that off. Games that end while the autopilot is playing are left
+out of your high scores and run history. With automatic restarts on, each one
+replaces `LastRecording.broguerec`.
+
 
 Contributing
 ------------

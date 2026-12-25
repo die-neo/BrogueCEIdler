@@ -2330,6 +2330,7 @@ enum NGCommands {
     NG_FLYOUT_OPTIONS,
     NG_GAME_VARIANT,
     NG_GAME_MODE,
+    NG_IDLE,
     NG_NEW_GAME,
     NG_NEW_GAME_WITH_SEED,
     NG_OPEN_GAME,
@@ -2338,6 +2339,17 @@ enum NGCommands {
     NG_GAME_STATS,
     NG_QUIT,
 };
+
+#define AUTOPILOT_SPEED_COUNT   7
+
+typedef struct autopilotSettings {
+    short style;                // index into the styles in Autopilot.c
+    short speed;                // 0 to AUTOPILOT_SPEED_COUNT - 1
+    boolean autoRestart;        // start a new game when one ends
+    long runs;                  // finished games, and the best results among them
+    long bestDepth;
+    long bestGold;
+} autopilotSettings;
 
 enum featTypes {
     FEAT_PURE_MAGE = 0,
@@ -3244,6 +3256,7 @@ extern "C" {
     boolean canDirectlySeeMonster(const creature *monst);
     void monsterName(char *buf, const creature *monst, boolean includeArticle);
     boolean monsterIsInClass(const creature *monst, const short monsterClass);
+    boolean canAutoTargetMonster(const creature *monst, const item *theItem, enum autoTargetMode targetingMode);
     boolean chooseTarget(pos *returnLoc, short maxDistance, enum autoTargetMode targetingMode, const item *theItem);
     fixpt strengthModifier(const item *theItem);
     fixpt netEnchant(const item *theItem);
@@ -3445,7 +3458,6 @@ extern "C" {
     void activateMachine(short machineNumber);
     boolean circuitBreakersPreventActivation(short machineNumber);
     void promoteTile(short x, short y, enum dungeonLayers layer, boolean useFireDF);
-    void autoPlayLevel(boolean fastForward);
     void updateClairvoyance(void);
     short scentDistance(short x1, short y1, short x2, short y2);
     short armorStealthAdjustment(const item *theArmor);
@@ -3474,6 +3486,7 @@ extern "C" {
     void saveGameNoPrompt(void);
     void saveRecording(char *filePath);
     void saveRecordingNoPrompt(char *filePath);
+    void saveLastRecording(void);
     void parseFile(void);
     void RNGLog(char *message);
 
@@ -3539,6 +3552,27 @@ extern "C" {
                           rogueEvent *returnEvent);
 
     void dijkstraScan(short **distanceMap, short **costMap, boolean useDiagonals);
+
+    // Autopilot.c
+    boolean autopilotIsRunning(void);
+    boolean autopilotIsUnattended(void);
+    boolean autopilotIsHeadless(void);
+    const char *autopilotStyleKey(short index);
+    autopilotSettings autopilotGetSettings(void);
+    void autopilotSetSettings(const autopilotSettings *settings);
+    boolean autopilotSetStyleByKey(const char *key);
+    boolean autopilotSetSpeed(short speed);
+    void autopilotEnable(void);
+    void autopilotEnableHeadless(short runs);
+    boolean autopilotDialog(void);
+    void autopilotPlay(void);
+    short autopilotScaleDelay(short milliseconds);
+    void autopilotPauseOnEndScreen(void);
+    void autopilotAdjustExploreCosts(short **costMap);
+    item *autopilotChooseItem(unsigned short category, unsigned long requiredFlags, unsigned long forbiddenFlags);
+    boolean autopilotChooseTarget(pos *target);
+    void autopilotRecordResult(const char *result);
+    enum NGCommands autopilotNextCommand(void);
 
     void loadSettingsFromConfig(void);
     void writeSettingsToConfig(void);

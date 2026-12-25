@@ -1079,7 +1079,11 @@ void gameOver(char *killedBy, boolean useCustomPhrasing) {
     }
 
     player.bookkeepingFlags |= MB_IS_DYING;
-    rogue.autoPlayingLevel = false;
+    // Games that end while the autopilot is playing don't count toward the player's own scores.
+    const boolean idle = autopilotIsRunning();
+    // If it will go on to another game then nobody has to dismiss the screens below.
+    const boolean unattended = autopilotIsUnattended();
+    rogue.autoPlayingLevel = unattended;
     rogue.gameInProgress = false;
     flushBufferToFile();
 
@@ -1108,9 +1112,12 @@ void gameOver(char *killedBy, boolean useCustomPhrasing) {
         refreshSideBar(-1, -1, false);
         messageWithColor(buf, &badMessageColor, 0);
         displayMoreSignWithoutWaitingForAcknowledgment();
+        if (unattended) {
+            autopilotPauseOnEndScreen();
+        }
 
         do {
-            if (rogue.playbackMode) break;
+            if (rogue.playbackMode || unattended) break;
             nextBrogueEvent(&theEvent, false, false, false);
             if (theEvent.eventType == KEYSTROKE
                 && theEvent.param1 != ACKNOWLEDGE_KEY
@@ -1212,11 +1219,15 @@ void gameOver(char *killedBy, boolean useCustomPhrasing) {
         blackOutScreen();
         saveRecordingNoPrompt(recordingFilename);
     } else {
-        if (!rogue.playbackMode && saveHighScore(theEntry)) {
+        if (!rogue.playbackMode && !idle && saveHighScore(theEntry)) {
             printHighScores(true);
         }
         blackOutScreen();
-        saveRecording(recordingFilename);
+        if (unattended) {
+            saveLastRecording();
+        } else {
+            saveRecording(recordingFilename);
+        }
     }
 
     if (rogue.playbackMode && nonInteractivePlayback) {
@@ -1233,7 +1244,9 @@ void gameOver(char *killedBy, boolean useCustomPhrasing) {
         notifyEvent(GAMEOVER_RECORDING, 0, 0, "recording ended", "none");
     }
 
-    if (!rogue.playbackMode && rogue.mode == GAME_MODE_NORMAL) {
+    if (idle) {
+        autopilotRecordResult(theEntry.description);
+    } else if (!rogue.playbackMode && rogue.mode == GAME_MODE_NORMAL) {
         saveRunHistory(rogue.quit ? "Quit" : "Died", rogue.quit ? "-" : killedBy, (int) theEntry.score, numGems);
     }
 
@@ -1250,6 +1263,11 @@ void victory(boolean superVictory) {
     boolean qualified, isPlayback;
     
     char recordingFilename[BROGUE_FILENAME_MAX] = {0};
+
+    // See gameOver().
+    const boolean idle = autopilotIsRunning();
+    const boolean unattended = autopilotIsUnattended();
+    rogue.autoPlayingLevel = unattended;
 
     rogue.gameInProgress = false;
     flushBufferToFile();
@@ -1365,7 +1383,7 @@ void victory(boolean superVictory) {
         theEntry.score /= 10;
     }
 
-    if (rogue.mode != GAME_MODE_WIZARD && !rogue.playbackMode) {
+    if (rogue.mode != GAME_MODE_WIZARD && !rogue.playbackMode && !idle) {
         qualified = saveHighScore(theEntry);
     } else {
         qualified = false;
@@ -1381,8 +1399,12 @@ void victory(boolean superVictory) {
         saveRecordingNoPrompt(recordingFilename);
     } else {
         blackOutScreen();
-        saveRecording(recordingFilename);
-        printHighScores(qualified);
+        if (unattended) {
+            saveLastRecording();
+        } else {
+            saveRecording(recordingFilename);
+            printHighScores(qualified);
+        }
     }
 
     if (rogue.playbackMode && nonInteractivePlayback) {
@@ -1399,7 +1421,9 @@ void victory(boolean superVictory) {
         notifyEvent(GAMEOVER_RECORDING, 0, 0, "recording ended", "none");
     }
 
-    if (!rogue.playbackMode && rogue.mode == GAME_MODE_NORMAL) {
+    if (idle) {
+        autopilotRecordResult(theEntry.description);
+    } else if (!rogue.playbackMode && rogue.mode == GAME_MODE_NORMAL) {
         saveRunHistory(victoryVerb, "-", (int) theEntry.score, gemCount);
     }
 

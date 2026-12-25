@@ -40,6 +40,12 @@ static void printCommandlineHelp(void) {
     "--term         -t          run in ncurses-based terminal mode\n"
 #endif
     "--variant variant_name     run a variant game (options: rapid_brogue, bullet_brogue)\n"
+    "--idle [style]             let the game play itself (styles: balanced, aggressive,\n"
+    "                           passive, ranged, mage, assassin, treasure, speedrunner,\n"
+    "                           gambler)\n"
+    "--idle-speed N             idle speed, from 1 (slowest) to 7 (as fast as possible)\n"
+    "--idle-test RUNS           play RUNS idle games without a display, print the results\n"
+    "                           and exit\n"
     "--stealth      -S          display stealth range\n"
     "--no-effects   -E          disable color effects\n"
     "--wizard       -W          run in wizard mode, invincible with powerful items\n"
@@ -312,6 +318,44 @@ int main(int argc, char *argv[])
 
         if (strcmp(argv[i], "--wizard") == 0 || strcmp(argv[i], "-W") == 0) {
             rogue.mode = GAME_MODE_WIZARD;
+            continue;
+        }
+
+        if (strcmp(argv[i], "--idle") == 0) {
+            if (i + 1 < argc && argv[i + 1][0] != '-') {
+                if (!autopilotSetStyleByKey(argv[i + 1])) {
+                    cliError("Unknown idle style: ", argv[i + 1]);
+                    return 1;
+                }
+                i++;
+            }
+            autopilotEnable();
+            if (rogue.nextGame == NG_NOTHING) {
+                rogue.nextGame = NG_NEW_GAME;
+            }
+            continue;
+        }
+
+        if (strcmp(argv[i], "--idle-speed") == 0) {
+            if (i + 1 == argc || !autopilotSetSpeed(atoi(argv[i + 1]))) {
+                cliError("Invalid idle speed, please specify a number between 1 and 7", "");
+                return 1;
+            }
+            i++;
+            continue;
+        }
+
+        if (strcmp(argv[i], "--idle-test") == 0) {
+            if (i + 1 == argc || atoi(argv[i + 1]) < 1 || atoi(argv[i + 1]) > SHRT_MAX) {
+                cliError("Invalid number of idle test runs", "");
+                return 1;
+            }
+            autopilotEnableHeadless(atoi(argv[i + 1]));
+            currentConsole = nullConsole;
+            if (rogue.nextGame == NG_NOTHING) {
+                rogue.nextGame = NG_NEW_GAME;
+            }
+            i++;
             continue;
         }
 

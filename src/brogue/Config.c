@@ -10,10 +10,12 @@ typedef struct configParams {
     short graphicsMode;     // Ascii, Hybrid, Graphics
     boolean stealthRangeEnabled;
     boolean colorEffectsEnabled;
+    autopilotSettings idle;
 } configParams;
 
 typedef enum {
     INT_TYPE,
+    LONG_TYPE,  // not negative
     BOOLEAN_TYPE,
     ENUM_STRING // a json string that needs to be mapped to an Enum
 } fieldType;
@@ -47,6 +49,10 @@ static const char* graphicsModeMappings[] = {"text", "tiles", "hybrid", NULL};
 // maps json strings to the gameMode Enum
 static const char* gameModeMappings[] = {"normal", "wizard", "easy", NULL};
 
+// Filled in from the table of styles in Autopilot.c
+static const char* idleStyleMappings[32] = {NULL};
+
+static const intRange idleSpeedRange = {0, AUTOPILOT_SPEED_COUNT - 1};
 static const intRange playbackDelayRange = {MIN_PLAYBACK_DELAY, MAX_PLAYBACK_DELAY};
 
 static short mapStringToEnum(const char* inputString, const char** mappings) {
@@ -71,6 +77,7 @@ static configParams defaultConfig(void) {
     config.gameMode = GAME_MODE_NORMAL;
     config.colorEffectsEnabled = false;
     config.stealthRangeEnabled = false;
+    config.idle = (autopilotSettings) {.style = 0, .speed = 2, .autoRestart = true};
 
     return config;
 }
@@ -82,6 +89,7 @@ void getLiveConfig(configParams* config) {
     config->playbackDelayPerTurn = rogue.playbackDelayPerTurn;
     config->gameVariant = gameVariant;
     config->graphicsMode = graphicsMode;
+    config->idle = autopilotGetSettings();
 }
 
 void setLiveConfig(const configParams* config) {
@@ -91,6 +99,7 @@ void setLiveConfig(const configParams* config) {
     rogue.playbackDelayPerTurn = config->playbackDelayPerTurn;
     gameVariant = config->gameVariant;
     graphicsMode = config->graphicsMode;
+    autopilotSetSettings(&config->idle);
 }
 
 // ---------------------------------
@@ -98,6 +107,10 @@ void setLiveConfig(const configParams* config) {
 // ---------------------------------
 
 static configField* setupFieldEntries(configParams* config) {
+    for (short i = 0; i < 31 && autopilotStyleKey(i); i++) {
+        idleStyleMappings[i] = autopilotStyleKey(i);
+    }
+
     configField fieldDescriptors[] = {
         {"gameVariant",          &(config->gameVariant),          ENUM_STRING,   {.enumMappings = variantMappings}},
         {"graphicsMode",         &(config->graphicsMode),         ENUM_STRING,   {.enumMappings = graphicsModeMappings}},
@@ -105,6 +118,12 @@ static configField* setupFieldEntries(configParams* config) {
         {"playbackDelayPerTurn", &(config->playbackDelayPerTurn), INT_TYPE,      {.intRange = playbackDelayRange}},
         {"stealthRangeEnabled",  &(config->stealthRangeEnabled),  BOOLEAN_TYPE},
         {"colorEffectsEnabled",  &(config->colorEffectsEnabled),  BOOLEAN_TYPE},
+        {"idleStyle",            &(config->idle.style),           ENUM_STRING,   {.enumMappings = idleStyleMappings}},
+        {"idleSpeed",            &(config->idle.speed),           INT_TYPE,      {.intRange = idleSpeedRange}},
+        {"idleAutoRestart",      &(config->idle.autoRestart),     BOOLEAN_TYPE},
+        {"idleRuns",             &(config->idle.runs),            LONG_TYPE},
+        {"idleBestDepth",        &(config->idle.bestDepth),       LONG_TYPE},
+        {"idleBestGold",         &(config->idle.bestGold),        LONG_TYPE},
         {NULL}};
 
     configField* entries = malloc(sizeof(fieldDescriptors));
@@ -142,6 +161,14 @@ static boolean readEntriesFromJson(cJSON *root, configField* entries) {
                     }
                 } else {
                     fprintf(stderr, "ERROR: Invalid type for field '%s'.\n", entries[i].name);
+                }
+                break;
+
+            case LONG_TYPE:
+                if (cJSON_IsNumber(jsonField) && jsonField->valueint >= 0) {
+                    *((long*)entries[i].paramPointer) = jsonField->valueint;
+                } else {
+                    fprintf(stderr, "ERROR: Invalid value for field '%s'.\n", entries[i].name);
                 }
                 break;
 
@@ -187,6 +214,12 @@ static boolean writeEntriesToJson(cJSON* root, const configField* entries) {
                 short short_value = *((short*)entries[i].paramPointer);
                 cJSON_DeleteItemFromObject(root, entries[i].name);
                 cJSON_AddNumberToObject(root, entries[i].name, short_value);
+                break;
+            }
+            case LONG_TYPE: {
+                long long_value = *((long*)entries[i].paramPointer);
+                cJSON_DeleteItemFromObject(root, entries[i].name);
+                cJSON_AddNumberToObject(root, entries[i].name, long_value);
                 break;
             }
             case BOOLEAN_TYPE: {

@@ -365,11 +365,12 @@ static void initializeFlyoutMenu(buttonState *menu, screenDisplayBuffer *shadowB
 
     if (rogue.nextGame == NG_FLYOUT_PLAY) {
 
-        buttonCount = 4;
+        buttonCount = 5;
         initializeMainMenuButton(&(buttons[0]), "  New %sS%seeded Game  ", 's', 'S', NG_NEW_GAME_WITH_SEED);
         initializeMainMenuButton(&(buttons[1]), "     %sL%soad Game     ", 'l', 'L', NG_OPEN_GAME);
         initializeMainMenuButton(&(buttons[2]), "  Change V%sa%sriant   ", 'a', 'A', NG_GAME_VARIANT);
         initializeMainMenuButton(&(buttons[3]), "   Change %sM%sode     ", 'm', 'M', NG_GAME_MODE);
+        initializeMainMenuButton(&(buttons[4]), "     %sI%sdle Mode     ", 'i', 'I', NG_IDLE);
 
     } else if (rogue.nextGame == NG_FLYOUT_VIEW) {
 
@@ -1134,6 +1135,13 @@ void mainBrogueJunction(void) {
                 rogue.nextGame = NG_NOTHING;
                 initializeGameVariant();
                 break;
+            case NG_IDLE:
+                rogue.nextGame = NG_NOTHING;
+                if (autopilotDialog()) {
+                    autopilotEnable();
+                    rogue.nextGame = NG_NEW_GAME;
+                }
+                break;
             case NG_NEW_GAME:
             case NG_NEW_GAME_WITH_SEED:
                 rogue.nextGamePath[0] = '\0';
@@ -1183,6 +1191,9 @@ void mainBrogueJunction(void) {
                     rogue.nextGame = NG_QUIT;
                 }
                 freeEverything();
+                if (rogue.nextGame == NG_NOTHING) {
+                    rogue.nextGame = autopilotNextCommand();
+                }
                 break;
             case NG_OPEN_GAME:
                 rogue.nextGame = NG_NOTHING;
@@ -1209,6 +1220,9 @@ void mainBrogueJunction(void) {
 
                 if(serverMode) {
                     rogue.nextGame = NG_QUIT;
+                }
+                if (rogue.nextGame == NG_NOTHING) {
+                    rogue.nextGame = autopilotNextCommand();
                 }
                 break;
             case NG_VIEW_RECORDING:

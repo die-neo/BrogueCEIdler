@@ -260,9 +260,9 @@ static short actionMenu(short x, boolean playingBack) {
             buttonCount++;
 
             if (KEYBOARD_LABELS) {
-                sprintf(buttons[buttonCount].text, "  %sA: %sAutopilot  ",              yellowColorEscape, whiteColorEscape);
+                sprintf(buttons[buttonCount].text, "  %sA: %sIdle mode  ",              yellowColorEscape, whiteColorEscape);
             } else {
-                strcpy(buttons[buttonCount].text, "  Autopilot  ");
+                strcpy(buttons[buttonCount].text, "  Idle mode  ");
             }
             buttons[buttonCount].hotkey[0] = AUTOPLAY_KEY;
             buttonCount++;
@@ -557,6 +557,10 @@ void mainInputLoop(void) {
     steps = 0;
 
     rogue.cursorPathIntensity = (rogue.cursorMode ? 50 : 20);
+
+    if (autopilotIsRunning()) {
+        autopilotPlay(); // until the game ends or the player takes over
+    }
 
     // Initialize buttons.
     initializeMenuButtons(&state, buttons);
@@ -2384,6 +2388,11 @@ boolean pauseAnimation(short milliseconds, PauseBehavior behavior) {
         double factor = rogue.playbackDelayPerTurn / (double)DEFAULT_PLAYBACK_DELAY;
         if (factor > 1.) factor = sqrt(factor); // so that animations don't slow down too much
         milliseconds = max(1, lround(milliseconds * factor));
+    } else if (autopilotIsRunning() && milliseconds > 0) {
+        milliseconds = autopilotScaleDelay(milliseconds);
+        if (milliseconds == 0) {
+            return false;
+        }
     }
     return pauseBrogue(milliseconds, behavior);
 }
@@ -2601,8 +2610,9 @@ void executeKeystroke(signed long keystroke, boolean controlKey, boolean shiftKe
             exploreKey(controlKey);
             break;
         case AUTOPLAY_KEY:
-            if (confirm("Turn on autopilot?", false)) {
-                autoPlayLevel(controlKey);
+            if (!rogue.playbackMode && autopilotDialog()) {
+                autopilotEnable();
+                autopilotPlay();
             }
             break;
         case MESSAGE_ARCHIVE_KEY:
@@ -2855,7 +2865,11 @@ void flashMessage(char *message, short x, short y, int time, const color *fColor
     short oldRNG;
     const int stepInMs = 16;
 
-    if (rogue.playbackFastForward) {
+    if (autopilotIsRunning()) {
+        time = autopilotScaleDelay(time);
+    }
+
+    if (rogue.playbackFastForward || time <= 0) {
         return;
     }
 
@@ -3529,6 +3543,9 @@ void displayMoreSign(void) {
     short i;
 
     if (rogue.autoPlayingLevel) {
+        if (!rogue.gameInProgress) {
+            autopilotPauseOnEndScreen();
+        }
         return;
     }
 
@@ -4090,7 +4107,7 @@ void printHelpScreen(void) {
         "              s  ****search for secrets (control-s: long search)",
         "           <, >  ****travel to stairs",
         "              x  ****auto-explore (control-x: fast forward)",
-        "              A  ****autopilot (control-A: fast forward)",
+        "              A  ****idle mode: the game plays itself (choose a style and speed)",
         "              M  ****display old messages",
         "    <space/esc>  ****clear message or cancel command",
         "             F2  ****take a screenshot (when available)",

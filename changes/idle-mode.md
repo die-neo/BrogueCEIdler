@@ -1,0 +1,1 @@
+Added an idle mode, in which the game plays itself. It has nine play styles, adjustable speed and optional automatic restarts. It replaces the old autopilot on the `A` key, and can also be started from the main menu or with `--idle`.

@@ -1961,6 +1961,10 @@ void getExploreMap(short **map, boolean headingToStairs) {// calculate explore m
     costMap[rogue.downLoc.x][rogue.downLoc.y] = 100;
     costMap[rogue.upLoc.x][rogue.upLoc.y]     = 100;
 
+    if (rogue.autoPlayingLevel) {
+        autopilotAdjustExploreCosts(costMap);
+    }
+
     if (headingToStairs) {
         map[rogue.downLoc.x][rogue.downLoc.y] = 0; // head to the stairs
     }
@@ -1980,7 +1984,6 @@ boolean explore(short frameDelay) {
     clearCursorPath();
 
     boolean madeProgress    = false;
-    boolean headingToStairs = false;
 
     if (player.status[STATUS_CONFUSED]) {
         message("Not while you're confused.", 0);
@@ -2008,15 +2011,13 @@ boolean explore(short frameDelay) {
         return true;
     }
 
-    if (!rogue.autoPlayingLevel) {
-        message(KEYBOARD_LABELS ? "Exploring... press any key to stop." : "Exploring... touch anywhere to stop.",
-                0);
-        // A little hack so the exploring message remains bright while exploring and then auto-dims when
-        // another message is displayed:
-        confirmMessages();
-        printString(KEYBOARD_LABELS ? "Exploring... press any key to stop." : "Exploring... touch anywhere to stop.",
-                    mapToWindowX(0), mapToWindowY(-1), &white, &black, NULL);
-    }
+    message(KEYBOARD_LABELS ? "Exploring... press any key to stop." : "Exploring... touch anywhere to stop.",
+            0);
+    // A little hack so the exploring message remains bright while exploring and then auto-dims when
+    // another message is displayed:
+    confirmMessages();
+    printString(KEYBOARD_LABELS ? "Exploring... press any key to stop." : "Exploring... touch anywhere to stop.",
+                mapToWindowX(0), mapToWindowY(-1), &white, &black, NULL);
     rogue.disturbed = false;
     rogue.automationActive = true;
 
@@ -2035,7 +2036,7 @@ boolean explore(short frameDelay) {
             continue;
         }
 
-        getExploreMap(distanceMap, headingToStairs);
+        getExploreMap(distanceMap, false);
 
         // hilite path
         pos path[1000];
@@ -2044,11 +2045,6 @@ boolean explore(short frameDelay) {
 
         // take a step
         dir = nextStep(distanceMap, player.loc, NULL, false);
-
-        if (!headingToStairs && rogue.autoPlayingLevel && dir == NO_DIRECTION) {
-            headingToStairs = true;
-            continue;
-        }
 
         refreshSideBar(-1, -1, false);
 
@@ -2061,7 +2057,6 @@ boolean explore(short frameDelay) {
             if (pauseAnimation(frameDelay, PAUSE_BEHAVIOR_DEFAULT)) {
 
                 rogue.disturbed = true;
-                rogue.autoPlayingLevel = false;
             }
         }
         hilitePath(path, steps, true);
@@ -2071,30 +2066,6 @@ boolean explore(short frameDelay) {
     refreshSideBar(-1, -1, false);
     freeGrid(distanceMap);
     return madeProgress;
-}
-
-void autoPlayLevel(boolean fastForward) {
-    boolean madeProgress;
-
-    rogue.autoPlayingLevel = true;
-
-    confirmMessages();
-    message(KEYBOARD_LABELS ? "Playing... press any key to stop." : "Playing... touch anywhere to stop.", 0);
-
-    // explore until we are not making progress
-    do {
-        madeProgress = explore(fastForward ? 1 : 50);
-        //refreshSideBar(-1, -1, false);
-
-        if (!madeProgress && rogue.downLoc.x == player.loc.x && rogue.downLoc.y == player.loc.y) {
-            useStairs(1);
-            madeProgress = true;
-        }
-    } while (madeProgress && rogue.autoPlayingLevel);
-
-    confirmMessages();
-
-    rogue.autoPlayingLevel = false;
 }
 
 boolean startFighting(enum directions dir, boolean tillDeath) {

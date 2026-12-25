@@ -1231,6 +1231,20 @@ void saveRecordingNoPrompt(char *filePath) {
     rogue.recording = false;
 }
 
+/// @brief Saves the recording as LastRecording, replacing any earlier one.
+void saveLastRecording(void) {
+    char filePath[BROGUE_FILENAME_MAX];
+    if (rogue.playbackMode) {
+        return;
+    }
+    snprintf(filePath, BROGUE_FILENAME_MAX, "%s%s", LAST_RECORDING_NAME, RECORDING_SUFFIX);
+    if (fileExists(filePath)) {
+        remove(filePath);
+    }
+    rename(currentFilePath, filePath);
+    rogue.recording = false;
+}
+
 void saveRecording(char *filePathWithoutSuffix) {
     char filePath[BROGUE_FILENAME_MAX], defaultPath[BROGUE_FILENAME_MAX];
     boolean askAgain;
@@ -1257,12 +1271,7 @@ void saveRecording(char *filePathWithoutSuffix) {
                 askAgain = true;
             }
         } else { // Declined to save recording; save it anyway as LastRecording, and delete LastRecording if it already exists.
-            snprintf(filePath, BROGUE_FILENAME_MAX, "%s%s", LAST_RECORDING_NAME, RECORDING_SUFFIX);
-            if (fileExists(filePath)) {
-                remove(filePath);
-            }
-            rename(currentFilePath, filePath);
-            rogue.recording = false;
+            saveLastRecording();
         }
     } while (askAgain);
 }

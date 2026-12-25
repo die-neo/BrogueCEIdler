@@ -5238,7 +5238,7 @@ static boolean itemMagicPolarityIsKnown(const item *theItem, int magicPolarity) 
 /// @param theItem The staff, wand, throwing weapon, or bad/unknown potion
 /// @param targetingMode The auto-target mode. Are we throwing or using that staff/wand?
 /// @return True if the monster can be auto-targeted
-static boolean canAutoTargetMonster(const creature *monst, const item *theItem, enum autoTargetMode targetingMode) {
+boolean canAutoTargetMonster(const creature *monst, const item *theItem, enum autoTargetMode targetingMode) {
 
     boolean throw = targetingMode == AUTOTARGET_MODE_THROW;
     boolean use = targetingMode == AUTOTARGET_MODE_USE_STAFF_OR_WAND;
@@ -5685,6 +5685,10 @@ boolean chooseTarget(pos *returnLoc,
         *returnLoc = pullMouseClickDuringPlayback();
         rogue.cursorLoc = INVALID_POS;
         return true;
+    }
+
+    if (rogue.autoPlayingLevel) {
+        return autopilotChooseTarget(returnLoc);
     }
 
     oldRNG = rogue.RNG;
@@ -7628,6 +7632,10 @@ item *promptForItemOfType(unsigned short category,
 
     if (!numberOfMatchingPackItems(ALL_ITEMS, requiredFlags, forbiddenFlags, true)) {
         return NULL;
+    }
+
+    if (rogue.autoPlayingLevel) {
+        return autopilotChooseItem(category, requiredFlags, forbiddenFlags);
     }
 
     temporaryMessage(prompt, 0);
